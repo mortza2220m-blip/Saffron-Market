@@ -1,30 +1,55 @@
 name: Build Android APK
+
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build Saffron Market
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Checkout project
+        uses: actions/checkout@v5
+
+      - name: Install Java
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Flutter
+
+      - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Get packages
+
+      - name: Check project files
+        run: |
+          echo "Checking Flutter project..."
+          test -f pubspec.yaml
+          test -f lib/main.dart
+
+      - name: Generate Android files
+        run: flutter create --platforms=android .
+
+      - name: Get Flutter packages
         run: flutter pub get
-      - name: Build APK
-        run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Build Android APK
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: saffron-market-release-apk
+          name: Saffron-Market-Android-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
